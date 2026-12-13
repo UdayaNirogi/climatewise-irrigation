@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>ClimateWise Pump-Minutes — Audit Report</title>
+<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}
+table{border-collapse:collapse}td{padding:2px 8px}pre{background:#f4f4f4;padding:1rem;overflow:auto}
+.card{background:#eef6ee;border-radius:8px;padding:1rem;margin:1rem 0}</style></head><body>
+<h1>ClimateWise Pump-Minutes — Audit Report</h1>
+<div class="card"><b>Requests logged:</b> 75 &nbsp;|&nbsp;
+<b>Mean pump minutes:</b> 20 &nbsp;|&nbsp;
+<b>Mean latency:</b> 935.1 ms</div>
+<h3>Requests over time (by day)</h3><table><tr><td>2026-12-13</td><td><div style="background:#2e7d32;height:16px;width:320px"></div></td><td>75</td></tr></table>
+<h3>Advice breakdown (irrigate / skip / extremes)</h3><table><tr><td>skip</td><td><div style="background:#2e7d32;height:16px;width:320px"></div></td><td>52</td></tr><tr><td>power_outage</td><td><div style="background:#2e7d32;height:16px;width:73px"></div></td><td>12</td></tr><tr><td>skip_rain</td><td><div style="background:#2e7d32;height:16px;width:30px"></div></td><td>5</td></tr><tr><td>irrigate</td><td><div style="background:#2e7d32;height:16px;width:18px"></div></td><td>3</td></tr><tr><td>flood_skip</td><td><div style="background:#2e7d32;height:16px;width:12px"></div></td><td>2</td></tr><tr><td>drought_survival</td><td><div style="background:#2e7d32;height:16px;width:6px"></div></td><td>1</td></tr></table>
+<h3>Pump-minutes distribution</h3><table><tr><td>0 (skip)</td><td><div style="background:#2e7d32;height:16px;width:320px"></div></td><td>71</td></tr><tr><td>360+</td><td><div style="background:#2e7d32;height:16px;width:9px"></div></td><td>2</td></tr><tr><td>181-360</td><td><div style="background:#2e7d32;height:16px;width:4px"></div></td><td>1</td></tr><tr><td>1-60</td><td><div style="background:#2e7d32;height:16px;width:4px"></div></td><td>1</td></tr></table>
+<h3>Data files</h3><pre>model.pkl: 2.05 MB
+sample_1000_rows.csv: 0.27 MB
+test.csv.gz: 4.95 MB
+train.csv.gz: 19.80 MB</pre>
+<h3>Model metrics, rollout, extreme scenarios</h3><pre># Results (actual run, seed-fixed)
+
+Dataset: 2,000 synthetic farm-seasons x 140 days
+(half normal monsoon, half weak-monsoon). Test split by farm (400 farms).
+
+## ML model vs physics-oracle labels (held-out farms)
+- MAE: **21.3 minutes/day** overall; **137.2 minutes** on days the oracle irrigates
+- Skip/irrigate decision accuracy: **94.6%**
+- Oracle irrigates on 10.5% of days
+
+## Closed-loop rollout, per farm-season (300 fresh farms each, same farms for all policies)
+| Scenario | Policy | Water applied (mm) | Pump hours | Stress days | Irrigation events | Deep percolation (mm) |
+|---|---|---|---|---|---|---|
+| normal | habit | 600 | 113.9 | 18.8 | 20 | 216 |
+| normal | oracle | 439 | 86.0 | 15.9 | 14 | 24 |
+| normal | ml | 423 | 82.7 | 40.6 | 14 | 23 |
+| weak_monsoon | habit | 600 | 125.2 | 19.6 | 20 | 192 |
+| weak_monsoon | oracle | 449 | 98.5 | 16.8 | 15 | 10 |
+| weak_monsoon | ml | 433 | 94.6 | 45.4 | 15 | 10 |
+
+Habit baseline = fixed 30 mm every 7 days regardless of rain.
+Oracle = physics policy with perfect soil-moisture knowledge (upper bound).
+ML = model policy using only product-realistic features (no soil sensor).
+
+## Sample farmer messages (ML policy, one weak-monsoon farm)
+- Day 0: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+- Day 14: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+- Day 28: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+- Day 42: Skip irrigation today — rain expected (~14 mm in 2 days). Soil has enough moisture for now.
+  - ఈరోజు నీరు పెట్టవద్దు — వర్షం వచ్చే అవకాశం ఉంది. నేలలో తేమ సరిపోతుంది.
+- Day 56: Run the pump 401 minutes this morning. Crop is thirsty, no good rain expected.
+  - ఈరోజు ఉదయం పంపు 401 నిమిషాలు నడపండి. పంటకు నీరు అవసరం, వర్షం లేదు.
+- Day 70: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+- Day 75: Run the pump 497 minutes this morning. Crop is thirsty, no good rain expected.
+  - ఈరోజు ఉదయం పంపు 497 నిమిషాలు నడపండి. పంటకు నీరు అవసరం, వర్షం లేదు.
+- Day 84: Run the pump 515 minutes this morning. Crop is thirsty, no good rain expected.
+  - ఈరోజు ఉదయం పంపు 515 నిమిషాలు నడపండి. పంటకు నీరు అవసరం, వర్షం లేదు.
+- Day 98: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+- Day 112: No irrigation needed today. Check again tomorrow.
+  - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
+</pre>
+<h3>Test harness results</h3><pre>..............                                                           [100%]
+14 passed in 1.80s
+</pre>
+<p>Raw audit log: <code>logs/audit_log.jsonl</code> (one JSON record per request:
+timestamp, inputs, model version, output, latency).</p>
+</body></html>

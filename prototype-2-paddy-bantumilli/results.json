@@ -1,0 +1,389 @@
+{
+  "model_version": "paddy-bantumilli-v1",
+  "data_seed": 42,
+  "n_seasons": 2000,
+  "n_test_farms": 500,
+  "n_closed_loop_farms": 120,
+  "data": {
+    "train": {
+      "rows": 217573,
+      "farms": 1500,
+      "file": "data/train.csv.gz",
+      "size_bytes": 19212472
+    },
+    "test": {
+      "rows": 72695,
+      "farms": 500,
+      "file": "data/test.csv.gz",
+      "size_bytes": 6471521
+    },
+    "sample_1000": {
+      "rows": 1000,
+      "farms": 7,
+      "file": "data/sample_1000.csv",
+      "size_bytes": 331408
+    }
+  },
+  "model_A": {
+    "mae_minutes_all": 12.004560979545806,
+    "mae_minutes_pump_days": 142.3339844869833,
+    "skip_accuracy": 0.9827636013480983,
+    "pump_day_rate_test": 0.04162597152486416,
+    "mean_minutes_pump_day": 410.16115165080686
+  },
+  "model_B": {
+    "mae_minutes_all": 11.036640354535377,
+    "mae_minutes_pump_days": 131.24216403643294,
+    "skip_accuracy": 0.9847995047802462,
+    "pump_day_rate_test": 0.04162597152486416,
+    "mean_minutes_pump_day": 410.16115165080686
+  },
+  "mae_by_season_scenario": [
+    {
+      "season": "kharif",
+      "scenario": "normal",
+      "mae": 2.96,
+      "pump_day_rate": 0.01
+    },
+    {
+      "season": "kharif",
+      "scenario": "weak_monsoon",
+      "mae": 8.74,
+      "pump_day_rate": 0.03
+    },
+    {
+      "season": "rabi",
+      "scenario": "normal",
+      "mae": 15.87,
+      "pump_day_rate": 0.06
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "mae": 25.12,
+      "pump_day_rate": 0.09
+    }
+  ],
+  "outcomes": {
+    "habit_continuous_flood": [
+      {
+        "season": "kharif",
+        "scenario": "normal",
+        "pump_hours": 31.4,
+        "pumped_mm": 202.6,
+        "canal_mm": 44.2,
+        "rain_mm": 1118.3,
+        "stress_days": 0.0,
+        "runoff_mm": 306.2
+      },
+      {
+        "season": "kharif",
+        "scenario": "weak_monsoon",
+        "pump_hours": 61.6,
+        "pumped_mm": 423.3,
+        "canal_mm": 51.4,
+        "rain_mm": 739.9,
+        "stress_days": 0.0,
+        "runoff_mm": 103.6
+      },
+      {
+        "season": "rabi",
+        "scenario": "normal",
+        "pump_hours": 151.0,
+        "pumped_mm": 965.2,
+        "canal_mm": 88.4,
+        "rain_mm": 129.6,
+        "stress_days": 0.0,
+        "runoff_mm": 1.9
+      },
+      {
+        "season": "rabi",
+        "scenario": "weak_monsoon",
+        "pump_hours": 155.7,
+        "pumped_mm": 944.2,
+        "canal_mm": 50.5,
+        "rain_mm": 106.1,
+        "stress_days": 0.0,
+        "runoff_mm": 1.1
+      }
+    ],
+    "smart_rule": [
+      {
+        "season": "kharif",
+        "scenario": "normal",
+        "pump_hours": 14.4,
+        "pumped_mm": 95.2,
+        "canal_mm": 120.4,
+        "rain_mm": 1118.3,
+        "stress_days": 0.0,
+        "runoff_mm": 278.4
+      },
+      {
+        "season": "kharif",
+        "scenario": "weak_monsoon",
+        "pump_hours": 27.0,
+        "pumped_mm": 194.8,
+        "canal_mm": 241.0,
+        "rain_mm": 739.9,
+        "stress_days": 0.1,
+        "runoff_mm": 89.7
+      },
+      {
+        "season": "rabi",
+        "scenario": "normal",
+        "pump_hours": 56.3,
+        "pumped_mm": 364.9,
+        "canal_mm": 561.8,
+        "rain_mm": 129.6,
+        "stress_days": 0.1,
+        "runoff_mm": 0.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "weak_monsoon",
+        "pump_hours": 77.3,
+        "pumped_mm": 489.7,
+        "canal_mm": 345.5,
+        "rain_mm": 106.1,
+        "stress_days": 0.2,
+        "runoff_mm": 0.0
+      }
+    ],
+    "awd_perfect_foresight": [
+      {
+        "season": "kharif",
+        "scenario": "normal",
+        "pump_hours": 14.6,
+        "pumped_mm": 96.3,
+        "canal_mm": 119.3,
+        "rain_mm": 1118.3,
+        "stress_days": 0.0,
+        "runoff_mm": 278.4
+      },
+      {
+        "season": "kharif",
+        "scenario": "weak_monsoon",
+        "pump_hours": 27.0,
+        "pumped_mm": 194.9,
+        "canal_mm": 241.4,
+        "rain_mm": 739.9,
+        "stress_days": 0.1,
+        "runoff_mm": 90.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "normal",
+        "pump_hours": 56.3,
+        "pumped_mm": 364.9,
+        "canal_mm": 561.8,
+        "rain_mm": 129.6,
+        "stress_days": 0.1,
+        "runoff_mm": 0.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "weak_monsoon",
+        "pump_hours": 77.3,
+        "pumped_mm": 489.7,
+        "canal_mm": 345.5,
+        "rain_mm": 106.1,
+        "stress_days": 0.2,
+        "runoff_mm": 0.0
+      }
+    ],
+    "ml_advice_A": [
+      {
+        "season": "kharif",
+        "scenario": "normal",
+        "pump_hours": 12.5,
+        "pumped_mm": 87.0,
+        "canal_mm": 127.3,
+        "rain_mm": 1118.3,
+        "stress_days": 0.0,
+        "runoff_mm": 277.6
+      },
+      {
+        "season": "kharif",
+        "scenario": "weak_monsoon",
+        "pump_hours": 16.2,
+        "pumped_mm": 122.0,
+        "canal_mm": 299.2,
+        "rain_mm": 739.9,
+        "stress_days": 1.4,
+        "runoff_mm": 87.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "normal",
+        "pump_hours": 39.5,
+        "pumped_mm": 270.3,
+        "canal_mm": 628.5,
+        "rain_mm": 129.6,
+        "stress_days": 4.2,
+        "runoff_mm": 0.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "weak_monsoon",
+        "pump_hours": 49.2,
+        "pumped_mm": 309.3,
+        "canal_mm": 427.0,
+        "rain_mm": 106.1,
+        "stress_days": 17.7,
+        "runoff_mm": 0.0
+      }
+    ],
+    "ml_advice_B_reported_depth": [
+      {
+        "season": "kharif",
+        "scenario": "normal",
+        "pump_hours": 12.6,
+        "pumped_mm": 87.6,
+        "canal_mm": 126.3,
+        "rain_mm": 1118.3,
+        "stress_days": 0.0,
+        "runoff_mm": 277.5
+      },
+      {
+        "season": "kharif",
+        "scenario": "weak_monsoon",
+        "pump_hours": 19.2,
+        "pumped_mm": 143.7,
+        "canal_mm": 283.5,
+        "rain_mm": 739.9,
+        "stress_days": 1.0,
+        "runoff_mm": 88.7
+      },
+      {
+        "season": "rabi",
+        "scenario": "normal",
+        "pump_hours": 43.2,
+        "pumped_mm": 292.0,
+        "canal_mm": 613.6,
+        "rain_mm": 129.6,
+        "stress_days": 2.9,
+        "runoff_mm": 0.0
+      },
+      {
+        "season": "rabi",
+        "scenario": "weak_monsoon",
+        "pump_hours": 56.6,
+        "pumped_mm": 361.2,
+        "canal_mm": 416.7,
+        "rain_mm": 106.1,
+        "stress_days": 8.8,
+        "runoff_mm": 0.0
+      }
+    ]
+  },
+  "savings_vs_habit": {
+    "kharif": {
+      "habit_pump_hours": 43.71639939100805,
+      "smart_pump_hours": 19.495398436397636,
+      "ml_pump_hours": 14.013240223364004,
+      "smart_saving_pct": 55.40483958427828,
+      "ml_saving_pct": 67.94511803676502,
+      "habit_stress_days": 0.0,
+      "ml_stress_days": 0.5625
+    },
+    "rabi": {
+      "habit_pump_hours": 152.48654766941704,
+      "smart_pump_hours": 63.009717800589705,
+      "ml_pump_hours": 42.63201357061369,
+      "smart_saving_pct": 58.67850721022846,
+      "ml_saving_pct": 72.04211504411676,
+      "habit_stress_days": 0.0,
+      "ml_stress_days": 8.571428571428571
+    }
+  },
+  "sample_messages": [
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": 54,
+      "stage": "tillering",
+      "storage_mm": -47,
+      "fc24_mm": 0,
+      "pump_minutes": 378,
+      "message_en": "Run pump 378 minutes today to restore water level.",
+      "message_te": "\u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c2a\u0c46\u0c02\u0c1a\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 378 \u0c28\u0c3f\u0c2e\u0c3f\u0c37\u0c3e\u0c32\u0c41 \u0c28\u0c21\u0c2a\u0c02\u0c21\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": 67,
+      "stage": "panicle_init",
+      "storage_mm": 19,
+      "fc24_mm": 0,
+      "pump_minutes": 152,
+      "message_en": "Run pump 152 minutes today to restore water level. Flowering stage \u2014 do not let the field dry.",
+      "message_te": "\u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c2a\u0c46\u0c02\u0c1a\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 152 \u0c28\u0c3f\u0c2e\u0c3f\u0c37\u0c3e\u0c32\u0c41 \u0c28\u0c21\u0c2a\u0c02\u0c21\u0c3f. \u0c2a\u0c42\u0c24 \u0c26\u0c36 \u2014 \u0c2a\u0c4a\u0c32\u0c02 \u0c0e\u0c02\u0c21\u0c3f\u0c2a\u0c4b\u0c28\u0c3f\u0c35\u0c4d\u0c35\u0c15\u0c02\u0c21\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": 72,
+      "stage": "panicle_init",
+      "storage_mm": 13,
+      "fc24_mm": 0,
+      "pump_minutes": 185,
+      "message_en": "Run pump 185 minutes today to restore water level. Flowering stage \u2014 do not let the field dry.",
+      "message_te": "\u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c2a\u0c46\u0c02\u0c1a\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 185 \u0c28\u0c3f\u0c2e\u0c3f\u0c37\u0c3e\u0c32\u0c41 \u0c28\u0c21\u0c2a\u0c02\u0c21\u0c3f. \u0c2a\u0c42\u0c24 \u0c26\u0c36 \u2014 \u0c2a\u0c4a\u0c32\u0c02 \u0c0e\u0c02\u0c21\u0c3f\u0c2a\u0c4b\u0c28\u0c3f\u0c35\u0c4d\u0c35\u0c15\u0c02\u0c21\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": 24,
+      "stage": "tillering",
+      "storage_mm": -6,
+      "fc24_mm": 9,
+      "pump_minutes": 0,
+      "message_en": "Skip pumping today \u2014 rain expected. Water level is enough for now.",
+      "message_te": "\u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 \u0c35\u0c47\u0c2f\u0c15\u0c02\u0c21\u0c3f \u2014 \u0c35\u0c30\u0c4d\u0c37\u0c02 \u0c35\u0c1a\u0c4d\u0c1a\u0c47 \u0c05\u0c35\u0c15\u0c3e\u0c36\u0c02 \u0c09\u0c02\u0c26\u0c3f. \u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c38\u0c30\u0c3f\u0c2a\u0c4b\u0c24\u0c41\u0c02\u0c26\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": 34,
+      "stage": "tillering",
+      "storage_mm": -18,
+      "fc24_mm": 12,
+      "pump_minutes": 0,
+      "message_en": "Skip pumping today \u2014 rain expected. Water level is enough for now.",
+      "message_te": "\u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 \u0c35\u0c47\u0c2f\u0c15\u0c02\u0c21\u0c3f \u2014 \u0c35\u0c30\u0c4d\u0c37\u0c02 \u0c35\u0c1a\u0c4d\u0c1a\u0c47 \u0c05\u0c35\u0c15\u0c3e\u0c36\u0c02 \u0c09\u0c02\u0c26\u0c3f. \u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c38\u0c30\u0c3f\u0c2a\u0c4b\u0c24\u0c41\u0c02\u0c26\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": -5,
+      "stage": "puddling",
+      "storage_mm": 22,
+      "fc24_mm": 103,
+      "pump_minutes": 0,
+      "message_en": "Do not pump. Field has excess water / heavy rain expected \u2014 open the outlet and drain excess water to protect the crop.",
+      "message_te": "\u0c2a\u0c02\u0c2a\u0c41 \u0c35\u0c47\u0c2f\u0c15\u0c02\u0c21\u0c3f. \u0c2a\u0c4a\u0c32\u0c02\u0c32\u0c4b \u0c28\u0c40\u0c30\u0c41 \u0c0e\u0c15\u0c4d\u0c15\u0c41\u0c35\u0c17\u0c3e \u0c09\u0c02\u0c26\u0c3f / \u0c2d\u0c3e\u0c30\u0c40 \u0c35\u0c30\u0c4d\u0c37\u0c02 \u0c35\u0c1a\u0c4d\u0c1a\u0c47 \u0c05\u0c35\u0c15\u0c3e\u0c36\u0c02 \u0c09\u0c02\u0c26\u0c3f \u2014 \u0c2a\u0c02\u0c1f\u0c28\u0c41 \u0c15\u0c3e\u0c2a\u0c3e\u0c21\u0c1f\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c05\u0c35\u0c41\u0c1f\u0c4d\u200c\u0c32\u0c46\u0c1f\u0c4d \u0c24\u0c46\u0c30\u0c3f\u0c1a\u0c3f \u0c05\u0c26\u0c28\u0c2a\u0c41 \u0c28\u0c40\u0c1f\u0c3f\u0c28\u0c3f \u0c2c\u0c2f\u0c1f\u0c15\u0c41 \u0c35\u0c26\u0c32\u0c02\u0c21\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": -4,
+      "stage": "puddling",
+      "storage_mm": 44,
+      "fc24_mm": 24,
+      "pump_minutes": 0,
+      "message_en": "Skip pumping today \u2014 rain expected. Water level is enough for now.",
+      "message_te": "\u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 \u0c35\u0c47\u0c2f\u0c15\u0c02\u0c21\u0c3f \u2014 \u0c35\u0c30\u0c4d\u0c37\u0c02 \u0c35\u0c1a\u0c4d\u0c1a\u0c47 \u0c05\u0c35\u0c15\u0c3e\u0c36\u0c02 \u0c09\u0c02\u0c26\u0c3f. \u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c38\u0c30\u0c3f\u0c2a\u0c4b\u0c24\u0c41\u0c02\u0c26\u0c3f."
+    },
+    {
+      "season": "rabi",
+      "scenario": "weak_monsoon",
+      "dat": -3,
+      "stage": "puddling",
+      "storage_mm": 74,
+      "fc24_mm": 7,
+      "pump_minutes": 0,
+      "message_en": "Skip pumping today \u2014 rain expected. Water level is enough for now.",
+      "message_te": "\u0c08\u0c30\u0c4b\u0c1c\u0c41 \u0c2a\u0c02\u0c2a\u0c41 \u0c35\u0c47\u0c2f\u0c15\u0c02\u0c21\u0c3f \u2014 \u0c35\u0c30\u0c4d\u0c37\u0c02 \u0c35\u0c1a\u0c4d\u0c1a\u0c47 \u0c05\u0c35\u0c15\u0c3e\u0c36\u0c02 \u0c09\u0c02\u0c26\u0c3f. \u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c28\u0c40\u0c1f\u0c3f \u0c2e\u0c1f\u0c4d\u0c1f\u0c02 \u0c38\u0c30\u0c3f\u0c2a\u0c4b\u0c24\u0c41\u0c02\u0c26\u0c3f."
+    }
+  ]
+}
