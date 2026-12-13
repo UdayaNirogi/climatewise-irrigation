@@ -28,6 +28,10 @@ def bars(counter, title):
 def main():
     recs = load_log()
     actions = collections.Counter(r["output"]["action"] for r in recs)
+    models = collections.Counter(r.get("model_name") or "unknown" for r in recs)
+    reports = collections.Counter(
+        {0: "dry", 1: "moist", 2: "wet"}.get(r.get("farmer_report"), "none")
+        for r in recs)
     minutes = [r["output"]["minutes"] for r in recs]
     buckets = collections.Counter(
         "0 (skip)" if m == 0 else "1-60" if m <= 60 else
@@ -51,6 +55,8 @@ def main():
     summary_md = f"""# Audit summary
 
 - Requests logged: {len(recs)}
+- Served by model: {dict(models)}
+- Farmer reports: {dict(reports)}
 - Actions: {dict(actions)}
 - Pump-minutes: mean {sum(minutes)/max(len(minutes),1):.0f}, max {max(minutes) if minutes else 0:.0f}
 - Latency ms: mean {sum(lat)/max(len(lat),1):.1f}, max {max(lat) if lat else 0:.1f}
@@ -78,6 +84,8 @@ table{{border-collapse:collapse}}td{{padding:2px 8px}}pre{{background:#f4f4f4;pa
 <b>Mean latency:</b> {sum(lat)/max(len(lat),1):.1f} ms</div>
 {bars(by_day, "Requests over time (by day)")}
 {bars(actions, "Advice breakdown (irrigate / skip / extremes)")}
+{bars(models, "Requests by model (A / B / A fallback)")}
+{bars(reports, "Farmer feel-test reports (Model B input)")}
 {bars(buckets, "Pump-minutes distribution")}
 <h3>Data files</h3><pre>{chr(10).join(data_files)}</pre>
 <h3>Model metrics, rollout, extreme scenarios</h3><pre>{results}</pre>

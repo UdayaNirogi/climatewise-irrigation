@@ -3,26 +3,43 @@
 Dataset: 2,000 synthetic farm-seasons x 140 days
 (half normal monsoon, half weak-monsoon). Test split by farm (400 farms).
 
-## ML model vs physics-oracle labels (held-out farms)
-- MAE: **21.3 minutes/day** overall; **137.2 minutes** on days the oracle irrigates
-- Skip/irrigate decision accuracy: **94.6%**
-- Oracle irrigates on 10.5% of days
+## Model A vs Model B vs physics-oracle labels (held-out farms)
+Model A = product-realistic features only, no farmer input.
+Model B = Model A + farmer feel-test report (dry/moist/wet category,
+simulated from hidden depletion with per-farmer bias + daily noise;
+see `farmer_report.py`). Low/high = sensitivity to report quality.
+
+| Model | MAE min/day | MAE on irrigate-days (min) | Skip/irrigate accuracy |
+|---|---|---|---|
+| A (no farmer input) | 21.3 | 137.2 | 94.6% |
+| B (main report noise) | 21.2 | 132.8 | 94.6% |
+| B (low report noise) | 20.5 | 119.5 | 94.9% |
+| B (high report noise) | 21.2 | 134.9 | 94.7% |
+
+Oracle irrigates on 10.5% of days.
 
 ## Closed-loop rollout, per farm-season (300 fresh farms each, same farms for all policies)
 | Scenario | Policy | Water applied (mm) | Pump hours | Stress days | Irrigation events | Deep percolation (mm) |
 |---|---|---|---|---|---|---|
 | normal | habit | 600 | 113.9 | 18.8 | 20 | 216 |
 | normal | oracle | 439 | 86.0 | 15.9 | 14 | 24 |
-| normal | ml | 423 | 82.7 | 40.6 | 14 | 23 |
+| normal | ml_A | 423 | 82.7 | 40.6 | 14 | 23 |
+| normal | ml_B | 429 | 83.8 | 35.9 | 14 | 24 |
+| normal | ml_B_low_noise | 436 | 85.4 | 25.8 | 14 | 25 |
+| normal | ml_B_high_noise | 425 | 83.0 | 39.6 | 14 | 24 |
 | weak_monsoon | habit | 600 | 125.2 | 19.6 | 20 | 192 |
 | weak_monsoon | oracle | 449 | 98.5 | 16.8 | 15 | 10 |
-| weak_monsoon | ml | 433 | 94.6 | 45.4 | 15 | 10 |
+| weak_monsoon | ml_A | 433 | 94.6 | 45.4 | 15 | 10 |
+| weak_monsoon | ml_B | 439 | 96.1 | 38.4 | 15 | 10 |
+| weak_monsoon | ml_B_low_noise | 446 | 97.7 | 28.4 | 15 | 11 |
+| weak_monsoon | ml_B_high_noise | 435 | 95.4 | 42.6 | 15 | 10 |
 
 Habit baseline = fixed 30 mm every 7 days regardless of rain.
 Oracle = physics policy with perfect soil-moisture knowledge (upper bound).
-ML = model policy using only product-realistic features (no soil sensor).
+ML A = model policy, no soil sensor, no farmer input.
+ML B = model policy + daily farmer feel-test report (simulated noise).
 
-## Sample farmer messages (ML policy, one weak-monsoon farm)
+## Sample farmer messages (Model A policy, one weak-monsoon farm)
 - Day 0: No irrigation needed today. Check again tomorrow.
   - ఈరోజు నీరు అవసరం లేదు. రేపు మళ్లీ చూడండి.
 - Day 14: No irrigation needed today. Check again tomorrow.

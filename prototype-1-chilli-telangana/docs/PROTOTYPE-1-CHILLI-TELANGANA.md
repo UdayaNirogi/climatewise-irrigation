@@ -16,10 +16,13 @@ flowchart TD
     C --> E
     E --> F[Oracle decision rule<br/>irrigate if Dr >= RAW,<br/>defer if rain forecast covers deficit]
     F -->|label: pump minutes| G[Synthetic labelled dataset<br/>280k daily records]
-    G -->|split by farm, 1600/400| H[Gradient-boosting model<br/>product-realistic features only]
+    G -->|split by farm, 1600/400| H[Model A: gradient boosting<br/>product-realistic features only]
+    E -.->|hidden Dr + bias/noise| FR[Farmer feel-test report<br/>dry / moist / wet]
+    FR --> HB[Model B: Model A features<br/>+ farmer_report]
     H --> I[Daily prediction<br/>pump minutes or skip]
     I --> J[Farmer message<br/>English + Telugu voice/text]
-    H --> K[Closed-loop rollout evaluation<br/>vs habit baseline and oracle]
+    H --> K[Closed-loop rollout evaluation<br/>A vs B vs habit vs oracle]
+    HB --> K
     K --> L[results_summary.md<br/>water, pump hours, stress days]
 ```
 
@@ -35,10 +38,16 @@ flowchart LR
         FC[forecast_rain<br/>imperfect forecast] --> OR
         OR --> DS[(generate_dataset<br/>features + label + hidden Dr)]
     end
+    subgraph farmer_report.py
+        DS --> FRP[add_report_column<br/>dry/moist/wet from hidden Dr/RAW<br/>per-farmer bias + daily noise]
+    end
     subgraph train_model.py
-        DS --> TR[HistGradientBoostingRegressor<br/>train on 1,600 farms]
+        DS --> TR[Model A: two-stage HistGradientBoosting<br/>classifier + depth regressor, 1,600 farms]
+        FRP --> TRB[Model B: same architecture<br/>+ farmer_report feature<br/>low/main/high noise sensitivity]
         TR --> EV[Evaluate on 400 held-out farms<br/>MAE minutes, skip accuracy]
-        TR --> RO[rollout<br/>habit vs oracle vs ML policy<br/>400 fresh farms x 2 scenarios]
+        TRB --> EV
+        TR --> RO[rollout<br/>habit vs oracle vs ML A vs ML B<br/>300 fresh farms x 2 scenarios]
+        TRB --> RO
         RO --> RS[results_summary.md<br/>+ sample farmer messages]
     end
 ```
@@ -67,12 +76,13 @@ flowchart TD
 | Language | Python | 3.12.3 |
 | Numerics | NumPy | 2.5.5 |
 | Data frames | pandas | 3.1.2 |
-| ML | scikit-learn `HistGradientBoostingRegressor` | 1.10.0 |
+| ML | scikit-learn `HistGradientBoostingClassifier` + `HistGradientBoostingRegressor` (Models A and B) | 1.10.0 |
 | Climate grounding | Open-Meteo archive API (free, no key) | Warangal 17.97N 79.59E, 2023–2025 daily |
 | Agronomy | FAO-56 (Penman-Monteith ET0, Kc tables, water balance) | Allen et al., 1998 |
 
-No database, no web framework, no GPU. Two files: `simulate.py`
-(physics + synthetic data) and `train_model.py` (training + evaluation).
+No database, no web framework, no GPU. Core files: `simulate.py`
+(physics + synthetic data), `farmer_report.py` (Model B report
+simulation), `train_model.py` (training + evaluation).
 Dependencies install into a local `.venv` (see README).
 
 ## 4. How it was developed (decisions and why)
@@ -107,6 +117,21 @@ Dependencies install into a local `.venv` (see README).
    knowledge = upper bound).
 7. **Product rule:** predicted minutes < 15 → message says "skip".
    Avoids silly "run pump 4 minutes" messages.
+8. **Model A / Model B split (added 2026-12-13, mirrors Prototype 2).**
+   Paddy Model B adds a farmer-reported ponding depth — standing water is
+   visible, and it halved ML stress days there. Chilli soil moisture is
+   not visible, so Model B here adds a coarse feel-test category
+   (dry/moist/wet) simulated in `farmer_report.py`: true category from
+   Dr/RAW (<0.5 wet, 0.5–1 moist, ≥1 dry — the dry boundary is the oracle
+   trigger), perceived with a persistent per-farmer bias (sd 0.15) plus
+   daily noise (sd 0.30, log-ratio units). Report noise uses separate RNG
+   streams, so Model A data/split/metrics are unchanged bit-for-bit
+   (verified: A reproduces MAE 21.3 / 94.6% / rollout exactly).
+   Result: B helps modestly at main noise (stress days 40.6→35.9 normal,
+   45.4→38.4 weak monsoon); low-noise B (trained/consistent feel test)
+   cuts stress ~36% (25.8 / 28.4); high-noise B barely helps (39.6 /
+   42.6). Serving falls back to Model A when no report is supplied, and
+   the audit log records which model served each request.
 
 ## 5. How to change things in future
 
@@ -125,6 +150,8 @@ Dependencies install into a local `.venv` (see README).
 | Weak-monsoon severity | `gen_weather`: 0.70 / 0.75 multipliers |
 | Habit baseline | `habit()` in `train_model.py` (30 mm / 7 days) |
 | Skip threshold | `< 15` minutes in `train_model.py` |
+| Farmer report categories / noise | `farmer_report.py`: `WET_MAX`, `MOIST_MAX`, `NOISE_LEVELS` (low/main/high daily+bias sd) |
+| Model A/B feature sets | `FEATURES_A` / `FEATURES_B` in `train_model.py` |
 
 ### Add a new crop
 1. Look up FAO-56 Table 12 values (Kc ini/mid/end, stage lengths, root
@@ -159,8 +186,11 @@ Dependencies install into a local `.venv` (see README).
 ```
 - More data: `generate_dataset(2000)` → larger N in `train_model.py`
   (runtime scales linearly; ~200 farms ≈ 30 s generation).
-- Different model: swap `HistGradientBoostingRegressor` in
-  `train_model.py`; keep the farm-level split and rollout evaluation.
+- Different model: swap the two-stage HistGradientBoosting pair in
+  `train_model.py` (`train_two_stage`); keep the farm-level split and
+  rollout evaluation. Models save to `data/model_A.pkl` /
+  `data/model_B.pkl`; `data/model.pkl` is kept as an alias of Model A
+  for backwards compatibility.
 - Seeds: `RNG_SEED` in `simulate.py`, split seed and rollout seed in
   `train_model.py` — change them to check result stability.
 
@@ -173,6 +203,9 @@ Dependencies install into a local `.venv` (see README).
 4. Score forecast skill for the specific mandal; tune deferral rule.
 5. Track farmer compliance (did they run the pump?) — advice followed
    is the real label for v2 training.
+6. Measure farmer feel-test reliability against sensor moisture (report
+   vs true Dr/RAW, per-farmer bias); retune `NOISE_LEVELS` and decide
+   whether Model B earns its extra farmer effort.
 
 
 ## 6. Model design note (v1 lesson, kept deliberately)
@@ -190,16 +223,19 @@ on irrigate-days, converted to minutes deterministically
 ## 7. Data files, one-click regeneration, tests, observability
 
 - **Data:** `data/train.csv.gz` (224,000 rows), `data/test.csv.gz`
-  (56,000 held-out rows), both including hidden `dr_hidden`;
-  `data/sample_1000_rows.csv`; `data/model.pkl`. ~26 MB total.
+  (56,000 held-out rows), both including hidden `dr_hidden` and the
+  simulated `farmer_report` column; `data/sample_1000_rows.csv`;
+  `data/model_A.pkl`, `data/model_B.pkl`, `data/model.pkl` (alias of A).
 - **One click:** `make all` (or `.venv/bin/python run_all.py`)
-  regenerates data, model, results, tests, audit log and report.
-- **Tests:** `tests/test_prototype.py`, 14 pytest tests, all passing
-  (`reports/test_results.txt`): ET0/Kc, water balance, decision rule,
-  flood/drought/power-outage scenarios, schema.
+  regenerates data, both models, results, tests, audit log and report.
+- **Tests:** `tests/test_prototype.py` + `tests/test_model_b.py`,
+  23 pytest tests, all passing (`reports/test_results.txt`): ET0/Kc,
+  water balance, decision rule, flood/drought/power-outage scenarios,
+  schema, report simulation, missing-report fallback, audit logging.
 - **Observability:** `audit.py` logs every served request to
-  `logs/audit_log.jsonl` (timestamp, inputs, model version, output,
-  latency); `demo_audit.py` seeds sample traffic incl. extremes;
+  `logs/audit_log.jsonl` (timestamp, **model name A/B/fallback**,
+  farmer report, inputs, model version, output, latency);
+  `demo_audit.py` seeds A, B and fallback traffic incl. extremes;
   `make_report.py` builds self-contained `reports/audit_report.html`
   + `audit_summary.md`. Production: centralised log shipping, drift
   monitoring on inputs/advice rates, latency alerting, outcome joins.

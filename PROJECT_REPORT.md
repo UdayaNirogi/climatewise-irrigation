@@ -46,9 +46,16 @@ any claim that synthetic-trained advice is safe on a real farm today.
   pump hours 82.7 vs 113.9, near oracle total water — **but 40.6 crop stress
   days vs the oracle's 15.9.** Right total water, timing partly wrong without
   sensors.
-- **Tests:** 14/14 passed, including flood (skip + drainage warning), severe
+- **Model B (farmer-reported soil moisture):** a coarse dry/moist/wet
+  feel-test category with realistic reporting noise. At realistic noise it
+  helps modestly — stress days 40.6 → 35.9 (normal) and 45.4 → 38.4 (weak
+  monsoon) for ~1 extra pump-hour; a well-trained farmer's low-noise report
+  cuts stress ~36%. Report quality is the lever, and feel-test reliability
+  is assumed, not measured.
+- **Tests:** 23/23 passed, including flood (skip + drainage warning), severe
   drought (survival irrigation), 12-day power outage (stress tracked, split
-  recovery irrigation).
+  recovery irrigation), and Model B fallback to Model A when no farmer
+  report is supplied.
 
 ### Prototype 2 — Paddy, Bantumilli, Krishna district (`prototype-2-paddy-bantumilli/`)
 
@@ -78,7 +85,9 @@ any claim that synthetic-trained advice is safe on a real farm today.
 2. **Water saving is easy; timing is hard.** In both crops, models hit near-
    oracle total water but accumulate stress days the oracle avoids. Without
    sensors, state estimation is the bottleneck — cheap farmer feedback
-   (reported water depth) measurably helps.
+   helps, but how much depends on report quality: visible paddy ponding
+   depth halves ML stress days, while a coarse chilli soil feel-test gives a
+   modest, quality-dependent gain.
 3. **Safety wrapper required.** Unconstrained ML under-irrigates precisely in
    the weak-monsoon conditions where farmers can least afford it. A
    rule-based safety layer around any ML advice is a design requirement, not

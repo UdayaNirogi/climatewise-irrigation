@@ -22,7 +22,8 @@ a soil sensor on every farm.
   climate (Warangal-grounded), 0.5–2 acre plots, borewell pump.
 - FAO-56 water balance, Penman-Monteith ET0, imperfect rain forecast.
 - Synthetic data generation (normal + weak-monsoon scenarios), two-stage
-  ML model, closed-loop policy evaluation vs habit and oracle baselines.
+  ML models A (no farmer input) and B (+ farmer feel-test report, mirroring
+  Prototype 2), closed-loop policy evaluation vs habit and oracle.
 - Advisory layer with extreme scenarios (flood, drought, power outage).
 - Audit logging + static HTML audit report; pytest harness; one-click
   regeneration; all data files included.
@@ -43,12 +44,14 @@ a soil sensor on every farm.
 | FAO-56 ET0 + chilli Kc curve + soil water balance | ✅ working |
 | Oracle decision rule (threshold + forecast deferral) | ✅ working |
 | Synthetic dataset: 2,000 farm-seasons, train/test files incl. hidden state | ✅ generated |
-| Two-stage ML model (irrigate classifier + depth regressor → minutes) | ✅ trained |
+| Two-stage ML Model A (irrigate classifier + depth regressor → minutes) | ✅ trained |
+| Model B (+ farmer dry/moist/wet feel-test report) + noise sensitivity | ✅ trained + evaluated |
+| Missing-report fallback B → A in serving, audit-logged | ✅ implemented + tested |
 | Closed-loop rollout vs habit / oracle, normal + weak monsoon | ✅ evaluated |
 | Farmer messages EN + Telugu | ✅ generated |
 | Extreme scenarios: flood / drought / 12-day outage + recovery | ✅ implemented + tested |
 | Audit log (JSONL) + demo traffic + HTML/MD audit report | ✅ working |
-| Test harness (pytest) | ✅ 14/14 passing |
+| Test harness (pytest) | ✅ 23/23 passing |
 | One-click regeneration (`make all` / `run_all.py`) | ✅ working |
 | Real weather ingestion, live serving API, dashboard | ❌ future work |
 
@@ -62,9 +65,10 @@ Full diagrams (Mermaid) in `docs/PROTOTYPE-1-CHILLI-TELANGANA.md`.
   (`HistGradientBoostingClassifier` + `HistGradientBoostingRegressor`);
   pytest for tests. No database/server/GPU.
 - Modules: `simulate.py` (weather, ET0, water balance, oracle, dataset),
-  `train_model.py` (training, evaluation, rollout, results),
-  `advisory.py` (farmer messages + extremes), `audit.py` +
-  `demo_audit.py` + `make_report.py` (observability), `run_all.py`.
+  `farmer_report.py` (Model B report simulation), `train_model.py`
+  (Models A/B training, evaluation, rollout, results), `advisory.py`
+  (farmer messages + extremes), `audit.py` + `demo_audit.py` +
+  `make_report.py` (observability), `run_all.py`.
 
 ## 5. Data used
 
@@ -80,26 +84,42 @@ Full diagrams (Mermaid) in `docs/PROTOTYPE-1-CHILLI-TELANGANA.md`.
 - **Sizes:** train 1,600 farm-seasons = **224,000 rows**
   (`data/train.csv.gz`, ~19 MB); held-out test 400 farm-seasons =
   **56,000 rows** (`data/test.csv.gz`, ~5 MB), split **by farm**, never
-  by row. `data/sample_1000_rows.csv` for quick inspection;
-  `data/model.pkl` trained model. Hidden true depletion `dr_hidden` is
-  in both files (never an ML feature).
+  by row — identical split for Models A and B. `data/sample_1000_rows.csv`
+  for quick inspection; `data/model_A.pkl` / `data/model_B.pkl` trained
+  models (`data/model.pkl` = alias of A). Hidden true depletion
+  `dr_hidden` is in both files (never an ML feature); the simulated
+  `farmer_report` category (main noise level) is included as Model B's
+  extra feature.
 - **Key distributions:** mean ET0 3.98 mm/day; mean rain 0.45 mm/day
   (rabi dry season); oracle irrigates on **10.5% of days**; mean label
   40–41 pump-minutes/day averaged over all days.
 
 ## 6. Model + results
 
-Algorithm: gradient-boosting classifier (irrigate vs skip) +
+Algorithm (both models): gradient-boosting classifier (irrigate vs skip) +
 gradient-boosting regressor for irrigation depth (mm) on irrigate-days;
 minutes = depth × area / discharge, computed deterministically.
 (A single regressor on minutes was tried first and failed in closed
 loop — 95% zero labels plus the area/discharge division; see design doc.)
+**Model A** uses product-realistic features only. **Model B** adds one
+feature: a farmer feel-test report (dry/moist/wet), simulated from hidden
+depletion Dr/RAW with per-farmer bias (sd 0.15) + daily noise (sd 0.30,
+log-ratio units; `farmer_report.py`), plus low/high-noise sensitivity
+variants. This mirrors Prototype 2's A/B pattern; unlike paddy ponding
+depth, chilli soil moisture cannot be eyeballed, hence the coarse,
+noisier category.
 
 **Held-out farms (56,000 days):**
-- MAE **21.3 minutes/day** overall; **137.2 minutes** on days the oracle
-  irrigates (irrigations are long — flood-style refill of ~1.2 acres —
-  so absolute minute error is large even when timing is right).
-- Skip/irrigate accuracy **94.6%**.
+
+| Model | MAE min/day | MAE irrigate-days | Skip accuracy |
+|---|---|---|---|
+| A (no farmer input) | 21.3 | 137.2 | 94.6% |
+| B (main report noise) | 21.2 | 132.8 | 94.6% |
+| B (low report noise) | 20.5 | 119.5 | 94.9% |
+| B (high report noise) | 21.2 | 134.9 | 94.7% |
+
+(Irrigations are long — flood-style refill of ~1.2 acres — so absolute
+minute error on irrigate-days is large even when timing is right.)
 
 **Closed-loop rollout, per farm-season (300 fresh farms/scenario):**
 
@@ -107,10 +127,16 @@ loop — 95% zero labels plus the area/discharge division; see design doc.)
 |---|---|---|---|---|---|
 | Normal | Habit (30 mm/7 d) | 600 | 113.9 | 18.8 | 20 |
 | Normal | Oracle (perfect soil knowledge) | 439 | 86.0 | 15.9 | 14 |
-| Normal | **ML (no sensor)** | **423** | **82.7** | **40.6** | 14 |
+| Normal | **ML A (no farmer input)** | **423** | **82.7** | **40.6** | 14 |
+| Normal | **ML B (feel-test report)** | **429** | **83.8** | **35.9** | 14 |
+| Normal | ML B, low report noise | 436 | 85.4 | 25.8 | 14 |
+| Normal | ML B, high report noise | 425 | 83.0 | 39.6 | 14 |
 | Weak monsoon | Habit | 600 | 125.2 | 19.6 | 20 |
 | Weak monsoon | Oracle | 449 | 98.5 | 16.8 | 15 |
-| Weak monsoon | **ML** | **433** | **94.6** | **45.4** | 15 |
+| Weak monsoon | **ML A** | **433** | **94.6** | **45.4** | 15 |
+| Weak monsoon | **ML B** | **439** | **96.1** | **38.4** | 15 |
+| Weak monsoon | ML B, low report noise | 446 | 97.7 | 28.4 | 15 |
+| Weak monsoon | ML B, high report noise | 435 | 95.4 | 42.6 | 15 |
 
 Reading: ML uses **~30% less water and ~27% fewer pump-hours than habit**
 (423 vs 600 mm; 82.7 vs 113.9 h normal scenario), close to oracle water
@@ -118,15 +144,29 @@ use — **but with far more stress days (40.6 vs oracle 15.9)**. The model
 gets total water roughly right and timing partly wrong: without soil
 sensing it irrigates late on some farms. That trade-off is the central
 honest finding; threshold tuning and cluster sensors are the fixes to
-test in a pilot. Sample messages are in `results_summary.md`.
+test in a pilot.
+
+**Model B verdict:** at realistic feel-test noise the farmer report helps
+modestly — stress days −12% (normal) / −15% (weak monsoon) for ~6 mm more
+water and ~1–1.5 extra pump-hours — far less than paddy, where a visible
+depth report halved ML stress. Report quality is the lever: low-noise B
+(trained, consistent sampling) cuts stress days ~36% (25.8 / 28.4),
+still short of oracle (15.9 / 16.8); high-noise B barely helps. Whether
+real feel-test reports land at low, main or high noise is unmeasured —
+that measurement is now a pilot requirement. Sample messages are in
+`results_summary.md`.
 
 ## 7. Test harness
 
-`tests/test_prototype.py` — **14 tests, 14 passed, 0 failed** (1.80 s;
-`reports/test_results.txt`). Coverage: ET0 plausibility (May > July,
-sane ranges), Kc curve values, water-balance bounds/mass balance/
-percolation, decision rule (skip when wet, irrigate when dry, defer on
-forecast rain, minutes conversion), data schema/labels, and extremes:
+`tests/test_prototype.py` + `tests/test_model_b.py` — **23 tests,
+23 passed, 0 failed** (`reports/test_results.txt`). Coverage: ET0
+plausibility (May > July, sane ranges), Kc curve values, water-balance
+bounds/mass balance/percolation, decision rule (skip when wet, irrigate
+when dry, defer on forecast rain, minutes conversion), data
+schema/labels, Model B (report thresholds, noise/bias behaviour,
+misclassification ordering low<main<high, feature lists, missing-report
+fallback exactly equals Model A, output sanity, audit logging), and
+extremes:
 - **Flood:** 140 mm/3 d + 80 mm forecast → skip + drainage warning ✅
 - **Severe drought:** depletion 60 mm vs RAW 25, no rain → survival
   irrigation ≥60 min prioritised ✅
@@ -137,9 +177,11 @@ forecast rain, minutes conversion), data schema/labels, and extremes:
 ## 8. Observability
 
 Every served request is audit-logged to `logs/audit_log.jsonl`
-(timestamp, inputs, model version `hgb-v1-seed42`, output incl.
-EN/Telugu message, latency). Demo traffic: 75 requests including flood,
-drought and 12-day outage + recovery. `reports/audit_report.html`
+(timestamp, **model name — A, B, or A_fallback_no_report**, farmer
+report if present, inputs, model version `hgb-v2-seed42`, output incl.
+EN/Telugu message, latency). Demo traffic includes Model A, Model B and
+missing-report-fallback requests plus flood, drought and 12-day outage
++ recovery; the audit report breaks requests down by model and report. `reports/audit_report.html`
 (self-contained, double-click to open) shows requests over time,
 irrigate/skip/extreme breakdown, pump-minutes distribution, metrics,
 data summary and test results; `reports/audit_summary.md` mirrors it.
@@ -158,6 +200,9 @@ monitoring, latency alerting, outcome joins (compliance, yield).
   as this number. Must be measured per farm.
 - **Forecast quality assumed** (15% misses, 12% false alarms), not
   scored against IMD for a specific mandal.
+- **Farmer report reliability unvalidated:** Model B's benefit rests on
+  assumed feel-test noise/bias. Real reports may be worse (surface-only
+  handfuls, soil-type confusion) or better with training; unmeasured.
 - **Behaviour not modelled:** compliance, scheduled farm-power windows,
   shared borewells, flood-irrigation application losses, drip systems.
 - **Economics not modelled:** free farm power in Telangana means the
@@ -167,8 +212,9 @@ monitoring, latency alerting, outcome joins (compliance, yield).
 ## 10. Future enhancements roadmap
 
 1. Pilot calibration: cluster soil sensors, measured discharge, local
-   Kc, forecast-skill scoring, compliance tracking; tune classifier
-   threshold against stress-day cost.
+   Kc, forecast-skill scoring, farmer feel-test reliability vs sensor
+   moisture, compliance tracking; tune classifier threshold against
+   stress-day cost.
 2. Real data ingestion: IMD/Open-Meteo forecast + observed rain,
    per-farm persistent water-balance state, live serving + WhatsApp/IVR
    Telugu voice delivery.
